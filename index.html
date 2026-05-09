@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ 小小電郵守護者大冒險</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Comic+Neue:wght@700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', 'Comic Neue', sans-serif;
+            background: linear-gradient(135deg, #60a5fa, #a5f3fc);
+            color: #1e40af;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 850px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            padding: 35px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        h1 { 
+            font-size: 42px; 
+            color: #1e40af; 
+            margin: 10px 0;
+        }
+        .emoji { font-size: 80px; margin: 10px 0; }
+        
+        input {
+            width: 80%;
+            padding: 18px;
+            font-size: 28px;
+            border-radius: 20px;
+            border: 4px solid #60a5fa;
+            text-align: center;
+        }
+        button {
+            background: #f59e0b;
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 26px;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin: 15px;
+            box-shadow: 0 8px 0 #d97706;
+        }
+        button:active { transform: translateY(4px); box-shadow: 0 4px 0 #d97706; }
+        
+        .question {
+            font-size: 32px;
+            margin: 25px 0;
+            line-height: 1.3;
+        }
+        .option {
+            display: block;
+            width: 90%;
+            margin: 15px auto;
+            padding: 20px;
+            background: #e0f2fe;
+            border: 5px solid #bae6fd;
+            border-radius: 25px;
+            font-size: 26px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option:hover { transform: scale(1.05); background: #bae6fd; }
+        
+        .progress {
+            font-size: 28px;
+            color: #1e40af;
+            margin: 20px 0;
+        }
+        
+        .result { text-align: center; }
+        .score {
+            font-size: 80px;
+            font-weight: bold;
+            color: #f59e0b;
+        }
+        .certificate {
+            border: 12px solid #f59e0b;
+            padding: 30px;
+            border-radius: 30px;
+            margin: 30px auto;
+            max-width: 520px;
+            background: linear-gradient(#fefce8, #fef9c3);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .gold { border-color: #fcd34d; background: linear-gradient(#fefce8, #fef08c); }
+        .silver { border-color: #cbd5e1; }
+        .bronze { border-color: #f59e0b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 首頁 -->
+        <div id="home" class="card">
+            <div class="emoji">🛡️🛡️</div>
+            <h1>小小電郵守護者</h1>
+            <p style="font-size:28px;">Canvas 壞人來了！<br>來學識保護自己吧～</p>
+            <input type="text" id="studentName" placeholder="輸入你的名字" />
+            <br><br>
+            <button onclick="startQuiz()">開始冒險！</button>
+        </div>
+
+        <!-- 問題頁 -->
+        <div id="quiz" class="card" style="display:none;">
+            <div class="progress">第 <span id="currentQ">1</span> / 10 題</div>
+            <div class="emoji" id="qEmoji"></div>
+            <div class="question" id="questionText"></div>
+            
+            <button onclick="speakQuestion()" style="background:#3b82f6; padding:12px 25px; font-size:20px;">🔊 聽老師讀題</button>
+            
+            <div id="options"></div>
+            <button onclick="nextQuestion()" id="nextBtn" style="display:none; background:#22c55e;">下一題 →</button>
+        </div>
+
+        <!-- 結果頁 -->
+        <div id="result" class="card" style="display:none;">
+            <h2>冒險完成啦！🎉</h2>
+            <div class="result">
+                <div id="medal" style="font-size:120px;"></div>
+                <div class="score" id="scoreText"></div>
+                
+                <div id="certificate" class="certificate">
+                    <h2 style="color:#1e40af; margin:0;">🏅 電郵守護者證書 🏅</h2>
+                    <p id="certName" style="font-size:32px; font-weight:bold; color:#1e40af;"></p>
+                    <p id="certScore" style="font-size:26px;"></p>
+                    <p id="certLevel" style="font-size:36px; font-weight:bold;"></p>
+                </div>
+
+                <button onclick="restartQuiz()" style="background:#22c55e; font-size:24px;">再玩一次</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "Canvas 被壞人入侵，最危險的是什麼？",
+                emoji: "😱",
+                options: [
+                    "電腦變慢",
+                    "壞人偷走我們的電郵和名字，會寄假電郵",
+                    "遊戲不能玩",
+                    "老師生氣"
+                ],
+                answer: 1
+            },
+            {
+                q: "什麼是壞人電郵？",
+                emoji: "🎣",
+                options: [
+                    "朋友寄有趣卡通",
+                    "假裝是學校，叫你點連結或給密碼",
+                    "老師的通知",
+                    "買玩具的廣告"
+                ],
+                answer: 1
+            },
+            {
+                q: "下面哪一封最可能是壞人電郵？",
+                emoji: "📧",
+                options: [
+                    "寄件人：canvas@學校.com",
+                    "寄件人：canvas-help@奇怪網站.com",
+                    "寄件人：老師@學校.com",
+                    "寄件人：outlook.com"
+                ],
+                answer: 1
+            },
+            {
+                q: "壞人電郵通常會怎麼寫？",
+                emoji: "⚠️",
+                options: [
+                    "慢慢講，很有禮貌",
+                    "很急！快點做否則帳戶消失！",
+                    "沒有任何連結",
+                    "全部字都正確"
+                ],
+                answer: 1
+            },
+            {
+                q: "收到奇怪電郵應該怎麼做？",
+                emoji: "🗑️",
+                options: [
+                    "馬上點連結",
+                    "直接刪掉它",
+                    "轉給全班同學",
+                    "回覆問是不是真的"
+                ],
+                answer: 1
+            },
+            {
+                q: "在 Outlook 怎樣徹底刪掉壞電郵？",
+                emoji: "🗑️",
+                options: [
+                    "只按一下刪除",
+                    "刪除後再清空「已刪除」資料夾",
+                    "只放進垃圾箱",
+                    "關掉電腦"
+                ],
+                answer: 1
+            },
+            {
+                q: "收到壞電郵，最聰明做法是？",
+                emoji: "👍",
+                options: [
+                    "儲存附件",
+                    "按「報告壞電郵」給電腦幫手",
+                    "點所有連結",
+                    "什麼都不做"
+                ],
+                answer: 1
+            },
+            {
+                q: "電郵叫你『快去重設密碼』，應該？",
+                emoji: "🔑",
+                options: [
+                    "點電郵的連結",
+                    "自己上學校網站檢查",
+                    "輸入密碼試試",
+                    "問隔離同學"
+                ],
+                answer: 1
+            },
+            {
+                q: "保護自己最好的習慣是？",
+                emoji: "🛡️",
+                options: [
+                    "每封電郵都點開",
+                    "所有帳戶用同一個密碼",
+                    "奇怪電郵就刪掉，並開垃圾過濾",
+                    "關掉所有通知"
+                ],
+                answer: 2
+            },
+            {
+                q: "雙重認證（2FA）有什麼好處？",
+                emoji: "🔐",
+                options: [
+                    "很麻煩",
+                    "就算密碼被偷，壞人還是進不了",
+                    "只是學校要求",
+                    "會令電郵變慢"
+                ],
+                answer: 1
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let studentName = "";
+
+        function startQuiz() {
+            studentName = document.getElementById("studentName").value.trim();
+            if (!studentName) {
+                alert("請輸入你的名字呀～");
+                return;
+            }
+            document.getElementById("home").style.display = "none";
+            document.getElementById("quiz").style.display = "block";
+            currentQuestion = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById("currentQ").textContent = currentQuestion + 1;
+            document.getElementById("questionText").textContent = q.q;
+            document.getElementById("qEmoji").textContent = q.emoji;
+            
+            const optionsDiv = document.getElementById("options");
+            optionsDiv.innerHTML = "";
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement("div");
+                btn.className = "option";
+                btn.textContent = opt;
+                btn.onclick = () => selectAnswer(index);
+                optionsDiv.appendChild(btn);
+            });
+            
+            document.getElementById("nextBtn").style.display = "none";
+        }
+
+        function speakQuestion() {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance();
+                const q = questions[currentQuestion];
+                utterance.text = q.q + " " + q.options.join(" 。 ");
+                utterance.lang = 'zh-HK';
+                utterance.rate = 0.9;
+                speechSynthesis.speak(utterance);
+            } else {
+                alert("你的瀏覽器不支援語音功能😢");
+            }
+        }
+
+        function selectAnswer(selected) {
+            const correct = questions[currentQuestion].answer;
+            const options = document.querySelectorAll(".option");
+            
+            options.forEach((opt, i) => {
+                opt.style.pointerEvents = "none";
+                if (i === correct) {
+                    opt.style.background = "#86efac";
+                    opt.style.borderColor = "#22c55e";
+                }
+                if (i === selected && i !== correct) {
+                    opt.style.background = "#fca5a5";
+                    opt.style.borderColor = "#ef4444";
+                }
+            });
+            
+            if (selected === correct) score++;
+            document.getElementById("nextBtn").style.display = "block";
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById("quiz").style.display = "none";
+            document.getElementById("result").style.display = "block";
+            
+            const percentage = Math.round((score / questions.length) * 100);
+            document.getElementById("scoreText").textContent = percentage + "%";
+            document.getElementById("certName").textContent = studentName + " 小朋友";
+            document.getElementById("certScore").textContent = `答對 ${score} 題！`;
+            
+            const cert = document.getElementById("certificate");
+            const medal = document.getElementById("medal");
+            
+            if (percentage >= 90) {
+                cert.className = "certificate gold";
+                medal.textContent = "🏆";
+                document.getElementById("certLevel").textContent = "金牌守護者！";
+            } else if (percentage >= 70) {
+                cert.className = "certificate silver";
+                medal.textContent = "🥈";
+                document.getElementById("certLevel").textContent = "銀牌小英雄！";
+            } else if (percentage >= 50) {
+                cert.className = "certificate bronze";
+                medal.textContent = "🥉";
+                document.getElementById("certLevel").textContent = "銅牌小衛士！";
+            } else {
+                medal.textContent = "🌟";
+                document.getElementById("certLevel").textContent = "下次再努力～";
+            }
+        }
+
+        function restartQuiz() {
+            document.getElementById("result").style.display = "none";
+            document.getElementById("home").style.display = "block";
+        }
+    </script>
+</body>
+</html>
